@@ -40,7 +40,7 @@ input,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:
 <div class="w">
  <div id="login" class="card"><h2>Connexion</h2>
   <input id="em" type="email" placeholder="E-mail" autocomplete="username">
-  <input id="pw" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password">
+  <div style="position:relative"><input id="pw" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password" style="padding-right:48px"><button type="button" id="eye" aria-label="Afficher le mot de passe" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:22px;padding:6px 8px;line-height:1">👁️</button></div>
   <div class="rowsb"><button class="btn" id="lg">Se connecter</button><button class="btn alt" id="su">Créer un compte</button></div>
   <p class="msg" id="lm"></p></div>
  <div id="setup" class="card" hidden><h2>Créer votre café</h2><p class="muted">Donnez le nom de votre établissement. Il sera activé par Table Connect après validation.</p>
@@ -76,11 +76,13 @@ const isAdmin=u=>u&&u.email&&u.email.toLowerCase()===ADMIN&&u.emailVerified;
 const ERR=c=>({'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Compte introuvable.','auth/email-already-in-use':'Cet e-mail a déjà un compte. Connectez-vous.','auth/weak-password':'Mot de passe trop court (6 caractères min.).','auth/invalid-email':'E-mail invalide.','auth/too-many-requests':'Trop d\'essais. Réessayez plus tard.'}[c]||'Erreur : '+c);
 function views(){for(const id of['login','setup','wait','panel'])$(id).hidden=true}
 $('lg').onclick=async()=>{msg('lm','…');try{await U.signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value)}catch(e){msg('lm',ERR(e.code),'bad')}};
-$('su').onclick=async()=>{msg('lm','…');try{await U.createUserWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value)}catch(e){msg('lm',ERR(e.code),'bad')}};
+$('su').onclick=async()=>{msg('lm','…');try{const cr=await U.createUserWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value);if(cr.user.email.toLowerCase()===ADMIN){try{await U.sendEmailVerification(cr.user)}catch(x){}}}catch(e){msg('lm',ERR(e.code),'bad')}};
 $('out').onclick=()=>U.signOut(auth);
+$('eye').onclick=()=>{const p=$('pw'),sh=p.type==='password';p.type=sh?'text':'password';$('eye').textContent=sh?'🙈':'👁️'};
 $('mk').onclick=async()=>{const n=$('cname').value.trim();if(!n){msg('sm','Indiquez un nom.','bad');return}
  try{const ty=['cafe','restaurant','salon'].includes($('ctype').value)?$('ctype').value:'cafe';await F.setDoc(F.doc(db,'cafes',user.uid),{name:n,type:ty,ownerEmail:user.email,active:false,menu:SAMPLES[ty],createdAt:F.serverTimestamp()});await load()}catch(e){msg('sm','Erreur : '+e.code,'bad')}};
-U.onAuthStateChanged(auth,async u=>{user=u;if(unsub){unsub();unsub=null}views();$('out').hidden=!u;
+function vbar(u){let b=$('vbar');if(!b){b=document.createElement('div');b.id='vbar';b.style.cssText='background:#fff3cd;color:#5a4300;padding:12px 16px;font-size:14px;line-height:1.6;text-align:center';b.innerHTML='<div>⚠️ E-mail admin non vérifié. Envoyez le lien de vérification, ouvrez-le depuis votre boîte mail, puis rechargez.</div><button id="vsend" class="btn" style="margin:6px 4px">Envoyer le lien</button><button id="vrel" class="btn" style="margin:6px 4px">J\'ai vérifié, recharger</button><div id="vmsg"></div>';document.body.insertBefore(b,document.body.children[0]);$('vsend').onclick=async()=>{try{await U.sendEmailVerification(auth.currentUser);$('vmsg').textContent='Lien envoyé à '+auth.currentUser.email+' (vérifiez aussi les spams).'}catch(e){$('vmsg').textContent='Erreur : '+e.code}};$('vrel').onclick=()=>location.reload()}b.hidden=!(u&&u.email&&u.email.toLowerCase()===ADMIN&&!u.emailVerified)}
+U.onAuthStateChanged(auth,async u=>{user=u;if(unsub){unsub();unsub=null}views();$('out').hidden=!u;vbar(u);
  if(!u){$('login').hidden=false;return}
  await load()});
 async function load(){
