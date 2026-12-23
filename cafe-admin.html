@@ -84,14 +84,15 @@ $('mk').onclick=async()=>{const n=$('cname').value.trim();if(!n){msg('sm','Indiq
 function vbar(u){let b=$('vbar');if(!b){b=document.createElement('div');b.id='vbar';b.style.cssText='background:#fff3cd;color:#5a4300;padding:12px 16px;font-size:14px;line-height:1.6;text-align:center';b.innerHTML='<div>⚠️ E-mail admin non vérifié. Envoyez le lien de vérification, ouvrez-le depuis votre boîte mail, puis rechargez.</div><button id="vsend" class="btn" style="margin:6px 4px">Envoyer le lien</button><button id="vrel" class="btn" style="margin:6px 4px">J\'ai vérifié, recharger</button><div id="vmsg"></div>';document.body.insertBefore(b,document.body.children[0]);$('vsend').onclick=async()=>{try{await U.sendEmailVerification(auth.currentUser);$('vmsg').textContent='Lien envoyé à '+auth.currentUser.email+' (vérifiez aussi les spams).'}catch(e){$('vmsg').textContent='Erreur : '+e.code}};$('vrel').onclick=()=>location.reload()}b.hidden=!(u&&u.email&&u.email.toLowerCase()===ADMIN&&!u.emailVerified)}
 U.onAuthStateChanged(auth,async u=>{user=u;if(unsub){unsub();unsub=null}views();$('out').hidden=!u;vbar(u);
  if(!u){$('login').hidden=false;return}
+ if(u.email&&u.email.toLowerCase()===ADMIN&&u.emailVerified){try{await u.getIdToken(true)}catch(e){}}
  await load()});
 async function load(){
  try{const d=await F.getDoc(F.doc(db,'cafes',user.uid));
   if(!d.exists()){cafe=null;views();$('setup').hidden=false;if(isAdmin(user)){}return}
   cafe=d.data();menu=(cafe.menu||[]).map(x=>({...x}));
   views();
-  if(cafe.active!==true&&!isAdmin(user)){$('wait').hidden=false;return}
-  $('panel').hidden=false;$('tadm').hidden=!isAdmin(user);tab('o');listen();
+  if(cafe.active!==true&&!isAdmin(user)){$('wait').hidden=false;const ex=cafe.paidUntil&&Date.now()>cafe.paidUntil;$('wait').innerHTML=ex?'<h2>⛔ Abonnement expiré</h2><p class="muted">Votre abonnement est arrivé à échéance et votre café est suspendu. Contactez-nous pour le renouveler : mytable.connect@gmail.com</p>':$('wait').innerHTML;return}
+  $('panel').hidden=false;$('tadm').hidden=!isAdmin(user);if(isAdmin(user))checkLate();tab('o');listen();
  }catch(e){views();$('login').hidden=false;msg('lm','Erreur : '+e.code,'bad')}}
 function listen(){first=true;unsub=F.onSnapshot(F.query(F.collection(db,'cafeOrders'),F.where('cafeId','==',user.uid)),s=>{
  const prev=new Set(orders.map(o=>o.id));orders=s.docs.map(d=>({id:d.id,...d.data()}));
@@ -101,39 +102,63 @@ function ts(o){const t=o.createdAt&&o.createdAt.toMillis?o.createdAt.toMillis():
 function renderO(){
  const rank={new:0,preparing:1,done:2,cancelled:3};
  const l=[...orders].sort((a,b)=>(rank[a.status]-rank[b.status])||(ts(b)-ts(a)));
- if(!l.length){$('vo').innerHTML='<div class="card muted">Aucune commande pour le moment. Les nouvelles commandes apparaissent ici automatiquement.</div>';return}
- $('vo').innerHTML=l.slice(0,60).map(o=>{const d=ts(o)?new Date(ts(o)).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
+ const st0=new Date();st0.setHours(0,0,0,0);const td=orders.filter(o=>ts(o)>=st0.getTime()&&o.status!=='cancelled');
+ const stats=plan().stats?`<div class="card"><b>Aujourd'hui</b><div class="line"><span>Commandes</span><span>${td.length}</span></div><div class="line"><span>Chiffre d'affaires</span><span>${fmt(td.reduce((a,o)=>a+(+o.total||0),0))}</span></div>${plan().csv?'<button class="btn alt sm" id="csv" style="margin-top:8px">Exporter en CSV</button>':''}</div>`:'';
+ if(!l.length){$('vo').innerHTML=stats+'<div class="card muted">Aucune commande pour le moment. Les nouvelles commandes apparaissent ici automatiquement.</div>';return}
+ $('vo').innerHTML=stats+l.slice(0,60).map(o=>{const d=ts(o)?new Date(ts(o)).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
   return `<div class="card o ${esc(o.status)}"><div class="rowsb"><b>${cafe.type==='salon'?'RDV : ':'Table '}${esc(o.table)}${o.name?' · '+esc(o.name):''}</b><span class="badge b-${esc(o.status)}">${esc(ST[o.status]||o.status)}</span></div>
   <div class="muted">${d}</div>${(o.items||[]).map(i=>`<div class="line"><span>${esc(i.q)} × ${esc(i.n)}</span><span>${fmt(i.q*i.p)}</span></div>`).join('')}
   ${o.note?`<div class="muted">📝 ${esc(o.note)}</div>`:''}<div class="line"><b>Total</b><b>${fmt(o.total)}</b></div>
   <div class="rowsb" style="margin-top:8px;justify-content:flex-start;flex-wrap:wrap">${o.status==='new'?`<button class="btn sm" data-s="preparing" data-id="${esc(o.id)}">Préparer</button>`:''}${o.status==='preparing'?`<button class="btn sm" data-s="done" data-id="${esc(o.id)}">Servie ✓</button>`:''}${(o.status==='new'||o.status==='preparing')?`<button class="btn alt sm" data-s="cancelled" data-id="${esc(o.id)}">Annuler</button>`:''}</div></div>`}).join('')}
 function renderM(){
- $('vm').innerHTML=`<div class="card"><h2>Nom du café</h2><input id="mn" maxlength="50" value="${esc(cafe.name)}"></div>
- <div class="card"><h2>Menu</h2><p class="muted">Émoji · Nom · Prix (DT) · Catégorie. Sous chaque article, vous pouvez ajouter des options : <i>Taille: Petit, Grand +1 | Sucre: Sans, Normal</i> (le +1 ajoute 1 DT au prix).</p><div id="mrows"></div>
+ $('vm').innerHTML=`<div class="card"><h2>Nom du café</h2><input id="mn" maxlength="50" value="${esc(cafe.name)}"><p class="muted" style="margin-top:10px">Votre formule : <b>${plan().n}</b> (${plan().price} DT/mois) · jusqu'à ${plan().items} articles · ${plan().tables} tables${plan().tr?' · 6 langues':' · 2 langues (FR/AR). Passez en Pro pour 6 langues.'}</p></div>
+ <div class="card"><h2>Menu</h2><p class="muted">Émoji · Nom · Prix (DT) · Catégorie. Sous chaque article, vous pouvez ajouter des options : <i>Taille: Petit, Grand +1 | Sucre: Sans, Normal</i> (le +1 ajoute 1 DT au prix).</p>${plan().tr?`<label class="muted">Traductions des catégories (facultatif)</label><input id="mct" value="${esc(serCT(cafe.ct))}" placeholder="Cafés: ar=قهوة, en=Coffee, it=Caffè | Jus: ar=عصير, en=Juice"><p class="muted" style="font-size:13px">Langues : fr, ar, en, it, es, de. Sans traduction, le nom d'origine est affiché. Les commandes arrivent toujours avec le nom d'origine.</p>`:''}<div id="mrows"></div>
  <div class="rowsb" style="margin-top:10px"><button class="btn alt" id="madd">+ Ajouter</button><button class="btn" id="msave">Enregistrer</button></div><p class="msg" id="mm"></p></div>`;
  drawRows()}
 function ser(o){return (Array.isArray(o)?o:[]).map(g=>g.n+': '+g.ch.map(c=>c.n+(c.p?' +'+String(c.p).replace('.',','):'')).join(', ')).join(' | ')}
 function parseO(t){return String(t||'').split('|').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(':');if(i<1)return null;const n=x.slice(0,i).trim().slice(0,25);const ch=x.slice(i+1).split(',').map(y=>{y=y.trim();const m=y.match(/^(.*?)\s*\+\s*([\d.,]+)$/);const nm=(m?m[1]:y).trim().slice(0,30);const p=m?Math.round((parseFloat(m[2].replace(',','.'))||0)*100)/100:0;return nm?{n:nm,p}:null}).filter(Boolean).slice(0,10);return n&&ch.length?{n,ch}:null}).filter(Boolean).slice(0,5)}
-function drawRows(){$('mrows').innerHTML=menu.map((x,i)=>`<div class="mrow" style="margin-bottom:2px"><input data-k="e" data-i="${i}" value="${esc(x.e||'')}" maxlength="4"><input data-k="n" data-i="${i}" value="${esc(x.n||'')}" maxlength="60"><input data-k="p" data-i="${i}" value="${esc(x.p)}" inputmode="decimal"><input data-k="c" data-i="${i}" value="${esc(x.c||'')}" maxlength="25"><button data-del="${i}">✕</button></div><input class="mopt" data-k="os" data-i="${i}" value="${esc(x.os!==undefined?x.os:ser(x.o))}" placeholder="Options (facultatif) : Taille: Petit, Grand +1 | Sucre: Sans, Normal">`).join('')}
+const PL={basic:{n:'Basic',price:30,items:30,tables:10,tr:false,stats:false,csv:false},pro:{n:'Pro',price:50,items:100,tables:40,tr:true,stats:true,csv:false},premium:{n:'Premium',price:80,items:150,tables:40,tr:true,stats:true,csv:true}};
+const plan=()=>PL[cafe&&cafe.plan]||PL.basic;
+const TL=['fr','ar','en','it','es','de'];
+function serT(t){return t&&typeof t==='object'?TL.filter(k=>t[k]).map(k=>k+': '+t[k]).join(' | '):''}
+function parseT(v){const o={};String(v||'').split('|').forEach(x=>{const i=x.indexOf(':');if(i<1)return;const k=x.slice(0,i).trim().toLowerCase(),n=x.slice(i+1).trim().slice(0,60);if(TL.includes(k)&&n)o[k]=n});return o}
+function serCT(ct){return ct&&typeof ct==='object'?Object.keys(ct).map(c=>c+': '+TL.filter(k=>ct[c]&&ct[c][k]).map(k=>k+'='+ct[c][k]).join(', ')).join(' | '):''}
+function parseCT(v){const o={};String(v||'').split('|').forEach(x=>{const i=x.indexOf(':');if(i<1)return;const c=x.slice(0,i).trim().slice(0,25);if(!c)return;const m={};x.slice(i+1).split(',').forEach(y=>{const j=y.indexOf('=');if(j<1)return;const k=y.slice(0,j).trim().toLowerCase(),n=y.slice(j+1).trim().slice(0,25);if(TL.includes(k)&&n)m[k]=n});if(Object.keys(m).length)o[c]=m});return o}
+function drawRows(){$('mrows').innerHTML=menu.map((x,i)=>`<div class="mrow" style="margin-bottom:2px"><input data-k="e" data-i="${i}" value="${esc(x.e||'')}" maxlength="4"><input data-k="n" data-i="${i}" value="${esc(x.n||'')}" maxlength="60"><input data-k="p" data-i="${i}" value="${esc(x.p)}" inputmode="decimal"><input data-k="c" data-i="${i}" value="${esc(x.c||'')}" maxlength="25"><button data-del="${i}">✕</button></div><input class="mopt" data-k="os" data-i="${i}" value="${esc(x.os!==undefined?x.os:ser(x.o))}" placeholder="Options (facultatif) : Taille: Petit, Grand +1 | Sucre: Sans, Normal">${plan().tr?`<input class="mopt" data-k="ts" data-i="${i}" value="${esc(x.ts!==undefined?x.ts:serT(x.t))}" placeholder="Traductions du nom (facultatif) : ar: قهوة | en: Coffee | it: Caffè | es: Café | de: Kaffee">`:''}`).join('')}
 function renderQ(){
  const base=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')+'cafe.html?c='+encodeURIComponent(user.uid);
  $('vq').innerHTML=`<div class="card"><h2>QR codes</h2><p class="muted">${cafe.type==='salon'?'Un seul QR pour votre vitrine : le client scanne et demande un rendez-vous.':'Imprimez un QR par table. Le client scanne et commande, sans application ni compte.'}</p>
- <label class="muted">Nombre de tables</label><input id="nt" type="number" min="1" max="40" value="10">
+ <label class="muted">Nombre de tables</label><input id="nt" type="number" min="1" max="${plan().tables}" value="${Math.min(10,plan().tables)}"><p class="muted" style="font-size:13px">Maximum ${plan().tables} tables avec la formule ${plan().n}.</p>
  <div class="rowsb noprint"><button class="btn" id="qgo">Générer</button><button class="btn alt" id="qpr">Imprimer</button></div>
  <p class="muted" style="word-break:break-all">Lien général : <a href="${esc(base)}" target="_blank" rel="noopener">${esc(base)}</a></p></div><div class="qrs" id="qrs"></div>`}
 async function genQR(){
- const n=Math.min(40,Math.max(1,parseInt($('nt').value)||1));
+ const n=Math.min(plan().tables,Math.max(1,parseInt($('nt').value)||1));
  const base=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')+'cafe.html?c='+encodeURIComponent(user.uid);
  if(!window.QRCode){await new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=r;s.onerror=j;document.head.appendChild(s)}).catch(()=>{})}
  if(!window.QRCode){$('qrs').innerHTML='<div class="card muted">Impossible de charger le générateur QR. Vérifiez la connexion.</div>';return}
  $('qrs').innerHTML='';
  if(cafe.type==='salon'){const c=document.createElement('div');c.className='qrc';c.innerHTML='<div class="q"></div><b>Rendez-vous</b>';$('qrs').appendChild(c);new QRCode(c.querySelector('.q'),{text:base,width:160,height:160});return}
  for(let t=1;t<=n;t++){const c=document.createElement('div');c.className='qrc';c.innerHTML='<div class="q"></div><b>Table '+t+'</b>';$('qrs').appendChild(c);new QRCode(c.querySelector('.q'),{text:base+'&t='+t,width:128,height:128})}}
+const DAY=86400000;
+function bill(c){const pu=+c.paidUntil||0;if(!pu)return{k:'none',d:null,txt:'Échéance non définie',cls:'b-new'};const d=Math.ceil((pu-Date.now())/DAY);
+ if(d<-3)return{k:'susp',d,txt:'En retard de '+(-d)+' j · à suspendre',cls:'b-cancelled'};
+ if(d<0)return{k:'late',d,txt:'En retard de '+(-d)+' j',cls:'b-cancelled'};
+ if(d<=3)return{k:'soon',d,txt:'Échéance dans '+d+' j',cls:'b-preparing'};
+ return{k:'ok',d,txt:'Payé · reste '+d+' j',cls:'b-done'}}
+function setBadge(n){const b=$('tadm');if(b)b.textContent=n?'Admin ⚠️ '+n:'Admin'}
+async function checkLate(){try{const sn=await F.getDocs(F.collection(db,'cafes'));let n=0;sn.docs.forEach(d=>{const k=bill(d.data()).k;if(k==='late'||k==='susp'||k==='soon')n++});setBadge(n)}catch(e){}}
 async function renderA(){
  $('va').innerHTML='<div class="card muted">Chargement…</div>';
  try{const s=await F.getDocs(F.collection(db,'cafes'));
-  $('va').innerHTML=s.docs.map(d=>{const c=d.data();return `<div class="card"><div class="rowsb"><b>${esc(c.name)}</b><span class="badge ${c.active?'b-done':'b-new'}">${c.active?'Actif':'En attente'}</span></div><div class="muted">${esc(c.ownerEmail)}</div><div class="muted" style="word-break:break-all">ID : ${esc(d.id)}</div>
-  <button class="btn sm" style="margin-top:8px" data-act="${esc(d.id)}" data-v="${c.active?'0':'1'}">${c.active?'Désactiver':'Activer'}</button></div>`}).join('')||'<div class="card muted">Aucun café.</div>'
+  const arr=s.docs.map(d=>({id:d.id,c:d.data()}));arr.forEach(x=>x.b=bill(x.c));
+  const ord={susp:0,late:1,soon:2,none:3,ok:4};arr.sort((p,q)=>ord[p.b.k]-ord[q.b.k]);
+  const nS=arr.filter(x=>x.b.k==='susp').length,nL=arr.filter(x=>x.b.k==='late').length,nD=arr.filter(x=>x.b.k==='soon').length;setBadge(nS+nL+nD);
+  const alert=(nS+nL+nD)?`<div class="card" style="background:#fff3cd;border-color:#e6c76a"><b>⚠️ Abonnements</b><div class="muted" style="color:#5a4300">${nS?nS+' à suspendre · ':''}${nL?nL+' en retard · ':''}${nD?nD+' échéance sous 3 jours':''}</div>${nS?'<button class="btn sm" id="suspall" style="margin-top:8px">Suspendre les cafés en retard de plus de 3 jours</button>':''}</div>`:'';
+  $('va').innerHTML=alert+arr.map(({id,c,b})=>{const mail='mailto:'+encodeURIComponent(c.ownerEmail||'')+'?subject='+encodeURIComponent('Table Connect - rappel abonnement')+'&body='+encodeURIComponent('Bonjour,\n\nVotre abonnement Table Connect ('+(PL[c.plan||'basic'].n)+' - '+PL[c.plan||'basic'].price+' DT/mois) arrive a echeance. Merci de proceder au paiement pour garder votre service actif.\n\nCordialement,\nTable Connect');
+  return `<div class="card"><div class="rowsb"><b>${esc(c.name)}</b><span class="badge ${c.active?'b-done':'b-new'}">${c.active?'Actif':'Suspendu / en attente'}</span></div><div class="muted">${esc(c.ownerEmail)}</div><div class="muted" style="word-break:break-all">ID : ${esc(id)}</div>
+  <div class="rowsb" style="margin-top:6px;justify-content:flex-start;gap:8px;flex-wrap:wrap"><span class="badge ${b.cls}">${esc(b.txt)}</span>${c.paidUntil?`<span class="muted">jusqu'au ${new Date(+c.paidUntil).toLocaleDateString('fr-FR')}</span>`:''}</div>
+  <label class="muted" style="display:block;margin-top:8px">Formule</label><select data-plan="${esc(id)}" style="padding:9px;border-radius:10px">${Object.keys(PL).map(k=>`<option value="${k}" ${(c.plan||'basic')===k?'selected':''}>${PL[k].n} · ${PL[k].price} DT</option>`).join('')}</select><div class="muted" id="pm-${esc(id)}"></div>
+  <div class="rowsb" style="margin-top:8px;justify-content:flex-start;gap:6px;flex-wrap:wrap"><button class="btn sm" data-pay="${esc(id)}">Payé +30 jours</button><button class="btn alt sm" data-act="${esc(id)}" data-v="${c.active?'0':'1'}">${c.active?'Suspendre':'Activer'}</button>${(b.k==='soon'||b.k==='late'||b.k==='susp')?`<a class="btn alt sm" style="text-decoration:none" href="${mail}">Rappel e-mail</a>`:''}<button class="btn alt sm" data-rm="${esc(id)}" style="color:#b3261e;border-color:#b3261e">Supprimer</button></div></div>`}).join('')||'<div class="card muted">Aucun café.</div>'
  }catch(e){$('va').innerHTML='<div class="card muted">Erreur : '+esc(e.code)+'</div>'}}
 function tab(t){for(const b of document.querySelectorAll('#tabs .tab'))b.classList.toggle('on',b.dataset.t===t);
  $('vo').hidden=t!=='o';$('vm').hidden=t!=='m';$('vq').hidden=t!=='q';$('va').hidden=t!=='a';
@@ -141,16 +166,22 @@ function tab(t){for(const b of document.querySelectorAll('#tabs .tab'))b.classLi
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.classList.contains('tab')){tab(b.dataset.t)}
  else if(b.dataset.s){b.disabled=true;try{await F.updateDoc(F.doc(db,'cafeOrders',b.dataset.id),{status:b.dataset.s})}catch(x){b.disabled=false;alert('Erreur : '+x.code)}}
- else if(b.id==='madd'){menu.push({e:'🍽️',n:'',p:0,c:''});drawRows()}
+ else if(b.id==='madd'){if(menu.length>=plan().items){msg('mm','Limite de votre formule '+plan().n+' : '+plan().items+' articles. Passez à la formule supérieure.','bad');return}menu.push({e:'🍽️',n:'',p:0,c:''});drawRows()}
  else if(b.dataset.del!==undefined){menu.splice(+b.dataset.del,1);drawRows()}
  else if(b.id==='msave'){
-  const clean=menu.map(x=>({e:String(x.e||'').slice(0,4),n:String(x.n||'').trim().slice(0,60),p:Math.max(0,Math.round((parseFloat(String(x.p).replace(',','.'))||0)*100)/100),c:String(x.c||'').trim().slice(0,25),o:x.os!==undefined?parseO(x.os):(Array.isArray(x.o)?x.o:[])})).filter(x=>x.n);
+  const clean=menu.map(x=>({e:String(x.e||'').slice(0,4),n:String(x.n||'').trim().slice(0,60),p:Math.max(0,Math.round((parseFloat(String(x.p).replace(',','.'))||0)*100)/100),c:String(x.c||'').trim().slice(0,25),o:x.os!==undefined?parseO(x.os):(Array.isArray(x.o)?x.o:[]),t:plan().tr?(x.ts!==undefined?parseT(x.ts):(x.t&&typeof x.t==='object'?x.t:{})):{}})).filter(x=>x.n);
+  const ct=plan().tr&&$('mct')?parseCT($('mct').value):{};
   const name=$('mn').value.trim();if(!name){msg('mm','Le nom du café est obligatoire.','bad');return}
-  if(clean.length>150){msg('mm','150 articles maximum.','bad');return}
-  try{await F.updateDoc(F.doc(db,'cafes',user.uid),{name,menu:clean});cafe.name=name;cafe.menu=clean;menu=clean.map(x=>({...x}));msg('mm','Enregistré ✓','ok')}catch(x){msg('mm','Erreur : '+x.code,'bad')}}
+  if(clean.length>plan().items){msg('mm','Limite de votre formule '+plan().n+' : '+plan().items+' articles.','bad');return}
+  try{await F.updateDoc(F.doc(db,'cafes',user.uid),{name,menu:clean,ct});cafe.name=name;cafe.menu=clean;cafe.ct=ct;menu=clean.map(x=>({...x}));msg('mm','Enregistré ✓','ok')}catch(x){msg('mm','Erreur : '+x.code,'bad')}}
+ else if(b.id==='csv'){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const rows=[['Date','Table','Client','Statut','Articles','Total (DT)','Note'].map(q).join(',')];[...orders].sort((a,b)=>ts(a)-ts(b)).forEach(o=>rows.push([ts(o)?new Date(ts(o)).toLocaleString('fr-FR'):'',o.table,o.name,ST[o.status]||o.status,(o.items||[]).map(i=>i.q+'x '+i.n).join('; '),(+o.total||0).toFixed(2),o.note].map(q).join(',')));const bl=new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='commandes.csv';a.click()}
+ else if(b.dataset.pay){b.disabled=true;try{const r=await F.getDoc(F.doc(db,'cafes',b.dataset.pay));const cur=+(r.data()||{}).paidUntil||0;await F.updateDoc(F.doc(db,'cafes',b.dataset.pay),{paidUntil:Math.max(Date.now(),cur)+30*DAY,active:true});renderA()}catch(x){b.disabled=false;alert('Erreur : '+x.code)}}
+ else if(b.dataset.rm){if(!confirm('Supprimer ce café de la liste ? Son menu sera perdu. (Pour une simple suspension, utilisez Suspendre.)'))return;try{await F.deleteDoc(F.doc(db,'cafes',b.dataset.rm));renderA()}catch(x){alert('Erreur : '+x.code)}}
+ else if(b.id==='suspall'){if(!confirm('Suspendre tous les cafés en retard de plus de 3 jours ?'))return;b.disabled=true;try{const sn=await F.getDocs(F.collection(db,'cafes'));for(const d of sn.docs){const c=d.data();if(c.active&&bill(c).k==='susp')await F.updateDoc(F.doc(db,'cafes',d.id),{active:false})}renderA()}catch(x){b.disabled=false;alert('Erreur : '+x.code)}}
  else if(b.id==='qgo'){genQR()}
  else if(b.id==='qpr'){window.print()}
  else if(b.dataset.act){b.disabled=true;try{await F.updateDoc(F.doc(db,'cafes',b.dataset.act),{active:b.dataset.v==='1'});renderA()}catch(x){b.disabled=false;alert('Erreur : '+x.code)}}});
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset&&t.dataset.plan){const m=$('pm-'+t.dataset.plan);try{await F.updateDoc(F.doc(db,'cafes',t.dataset.plan),{plan:t.value});if(m)m.textContent='Formule enregistrée ✓'}catch(x){if(m)m.textContent='Erreur : '+x.code}}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.k!==undefined&&t.dataset.i!==undefined){menu[+t.dataset.i][t.dataset.k]=t.value}});
 </script>
 </body>

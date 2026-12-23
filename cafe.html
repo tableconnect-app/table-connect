@@ -11,7 +11,7 @@
 button{font:inherit;cursor:pointer}
 header{background:var(--brand);color:#fff;padding:16px;display:flex;align-items:center;gap:12px}
 header h1{margin:0;font-size:19px;flex:1}header small{display:block;opacity:.85;font-weight:400;font-size:12px;margin-top:2px}
-.lang{background:transparent;border:1px solid #ffffff88;color:#fff;border-radius:20px;padding:6px 12px;font-size:13px}
+.lang option{color:#000}.lang{background:transparent;border:1px solid #ffffff88;color:#fff;border-radius:20px;padding:6px 12px;font-size:13px}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 6px}
 .tab{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:22px;padding:8px 16px;font-size:14px}
 .tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -41,24 +41,36 @@ header h1{margin:0;font-size:19px;flex:1}header small{display:block;opacity:.85;
 </style>
 </head>
 <body>
-<header><div style="font-size:30px">☕</div><h1><span id="name">…</span><small id="tag"></small></h1><button class="lang" id="lang">العربية</button></header>
+<header><div style="font-size:30px">☕</div><h1><span id="name">…</span><small id="tag"></small></h1><select class="lang" id="lang" aria-label="Language"></select></header>
 <div id="app"><div class="msg" id="loading">…</div></div>
 <div class="bar" id="bar" hidden><button id="cartbtn" disabled><span id="cnt"></span><span id="sum"></span></button></div>
+<p style="text-align:center;font-size:12px;margin:18px 0 110px"><a href="index.html" style="color:#8a7a6a;text-decoration:none">☕ Propulsé par Table Connect</a></p>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 
 <script type="module">
 const CFG={apiKey:"AIzaSyCkBUhQ2MbmqFoy_n83CcCAFEsIRrQo0Xk",authDomain:"table-connect-8fa2f.firebaseapp.com",projectId:"table-connect-8fa2f",storageBucket:"table-connect-8fa2f.firebasestorage.app",messagingSenderId:"230412864678",appId:"1:230412864678:web:c5a423a7af4fa37d12b867"};
-const S={fr:{dir:'ltr',tag:"Commandez depuis votre table",cur:"DT",from:"dès",add:"Ajouter",cart:"Voir ma commande",items:"article(s)",ct:"Ma commande",table:"Numéro de table",when:"Jour et heure souhaités",phone:"Téléphone",needphone:"Indiquez votre nom, téléphone et le moment souhaité.",stag:"Choisissez vos services et demandez un rendez-vous",scart:"Voir ma demande",ssend:"Envoyer la demande",ssent:"Demande envoyée !",ssent2:"Le salon vous contactera pour confirmer votre rendez-vous.",name:"Votre prénom (facultatif)",note:"Remarque (sucre, sans lait…)",send:"Envoyer la commande",close:"Retour",total:"Total",all:"Tout",
+const S={fr:{dir:'ltr',tag:"Commandez depuis votre table",cur:"DT",from:"dès",add:"Ajouter",cart:"Voir ma commande",items:"article(s)",ct:"Ma commande",table:"Numéro de table",when:"Jour et heure souhaités",phone:"Téléphone",needphone:"Indiquez votre nom, téléphone et le moment souhaité.",stag:"Choisissez vos services et demandez un rendez-vous",scart:"Voir ma demande",ssend:"Envoyer la demande",ssent:"Demande envoyée !",ssent2:"Le salon vous contactera pour confirmer votre rendez-vous.",name:"Votre prénom (facultatif)",name2:"Votre prénom",note:"Remarque (sucre, sans lait…)",send:"Envoyer la commande",close:"Retour",total:"Total",all:"Tout",
  nocafe:"Ce café est introuvable ou n'est pas actif. Scannez à nouveau le QR code de votre table.",needtable:"Indiquez votre numéro de table.",fail:"Envoi impossible. Vérifiez votre connexion et réessayez.",sent:"Commande envoyée !",sent2:"Votre commande arrive au comptoir. Merci.",again:"Nouvelle commande",empty:"Le menu est vide pour le moment."},
-ar:{dir:'rtl',tag:"اطلب وأنت في طاولتك",cur:"د.ت",from:"ابتداء من",add:"إضافة",cart:"عرض طلبي",items:"عنصر",ct:"طلبي",table:"رقم الطاولة",when:"اليوم والساعة المناسبين",phone:"الهاتف",needphone:"اكتب اسمك وهاتفك والموعد المناسب.",stag:"اختر خدماتك واطلب موعدا",scart:"عرض طلب الموعد",ssend:"إرسال الطلب",ssent:"تم إرسال الطلب!",ssent2:"سيتصل بك الصالون لتأكيد موعدك.",name:"اسمك (اختياري)",note:"ملاحظة (سكر، بدون حليب…)",send:"إرسال الطلب",close:"رجوع",total:"المجموع",all:"الكل",
+ar:{dir:'rtl',tag:"اطلب وأنت في طاولتك",cur:"د.ت",from:"ابتداء من",add:"إضافة",cart:"عرض طلبي",items:"عنصر",ct:"طلبي",table:"رقم الطاولة",when:"اليوم والساعة المناسبين",phone:"الهاتف",needphone:"اكتب اسمك وهاتفك والموعد المناسب.",stag:"اختر خدماتك واطلب موعدا",scart:"عرض طلب الموعد",ssend:"إرسال الطلب",ssent:"تم إرسال الطلب!",ssent2:"سيتصل بك الصالون لتأكيد موعدك.",name:"اسمك (اختياري)",name2:"اسمك",note:"ملاحظة (سكر، بدون حليب…)",send:"إرسال الطلب",close:"رجوع",total:"المجموع",all:"الكل",
  nocafe:"هذا المقهى غير موجود أو غير مفعّل. امسح رمز QR الخاص بطاولتك من جديد.",needtable:"اكتب رقم طاولتك.",fail:"تعذّر الإرسال. تأكد من الاتصال وحاول من جديد.",sent:"تم إرسال الطلب!",sent2:"طلبك وصل إلى الكاونتر. شكرا.",again:"طلب جديد",empty:"القائمة فارغة حاليا."}};
+
+const S2={
+en:{dir:'ltr',tag:"Order from your table",cur:"TND",from:"from",add:"Add",cart:"View my order",items:"item(s)",ct:"My order",table:"Table number",when:"Preferred day and time",phone:"Phone",needphone:"Enter your name, phone and preferred time.",stag:"Choose your services and request an appointment",scart:"View my request",ssend:"Send request",ssent:"Request sent!",ssent2:"The salon will contact you to confirm your appointment.",name:"Your first name (optional)",name2:"Your first name",note:"Note (sugar, no milk…)",send:"Send order",close:"Back",total:"Total",all:"All",nocafe:"This place cannot be found or is not active. Please scan your table's QR code again.",needtable:"Enter your table number.",fail:"Could not send. Check your connection and try again.",sent:"Order sent!",sent2:"Your order is on its way to the counter. Thank you.",again:"New order",empty:"The menu is empty for now."},
+it:{dir:'ltr',tag:"Ordina dal tuo tavolo",cur:"TND",from:"da",add:"Aggiungi",cart:"Vedi il mio ordine",items:"articolo/i",ct:"Il mio ordine",table:"Numero del tavolo",when:"Giorno e ora desiderati",phone:"Telefono",needphone:"Inserisci nome, telefono e orario desiderato.",stag:"Scegli i servizi e richiedi un appuntamento",scart:"Vedi la mia richiesta",ssend:"Invia la richiesta",ssent:"Richiesta inviata!",ssent2:"Il salone ti contatterà per confermare l'appuntamento.",name:"Il tuo nome (facoltativo)",name2:"Il tuo nome",note:"Nota (zucchero, senza latte…)",send:"Invia l'ordine",close:"Indietro",total:"Totale",all:"Tutto",nocafe:"Questo locale non esiste o non è attivo. Scansiona di nuovo il QR code del tuo tavolo.",needtable:"Inserisci il numero del tavolo.",fail:"Invio non riuscito. Controlla la connessione e riprova.",sent:"Ordine inviato!",sent2:"Il tuo ordine sta arrivando al bancone. Grazie.",again:"Nuovo ordine",empty:"Il menu è vuoto per il momento."},
+es:{dir:'ltr',tag:"Pide desde tu mesa",cur:"TND",from:"desde",add:"Añadir",cart:"Ver mi pedido",items:"artículo(s)",ct:"Mi pedido",table:"Número de mesa",when:"Día y hora preferidos",phone:"Teléfono",needphone:"Indica tu nombre, teléfono y la hora preferida.",stag:"Elige tus servicios y solicita una cita",scart:"Ver mi solicitud",ssend:"Enviar solicitud",ssent:"¡Solicitud enviada!",ssent2:"El salón te contactará para confirmar tu cita.",name:"Tu nombre (opcional)",name2:"Tu nombre",note:"Nota (azúcar, sin leche…)",send:"Enviar pedido",close:"Volver",total:"Total",all:"Todo",nocafe:"Este local no existe o no está activo. Escanea de nuevo el código QR de tu mesa.",needtable:"Indica tu número de mesa.",fail:"No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.",sent:"¡Pedido enviado!",sent2:"Tu pedido llega a la barra. Gracias.",again:"Nuevo pedido",empty:"El menú está vacío por ahora."},
+de:{dir:'ltr',tag:"Bestellen Sie von Ihrem Tisch",cur:"TND",from:"ab",add:"Hinzufügen",cart:"Meine Bestellung ansehen",items:"Artikel",ct:"Meine Bestellung",table:"Tischnummer",when:"Gewünschter Tag und Uhrzeit",phone:"Telefon",needphone:"Geben Sie Name, Telefon und gewünschte Zeit an.",stag:"Wählen Sie Ihre Leistungen und fragen Sie einen Termin an",scart:"Meine Anfrage ansehen",ssend:"Anfrage senden",ssent:"Anfrage gesendet!",ssent2:"Der Salon meldet sich, um Ihren Termin zu bestätigen.",name:"Ihr Vorname (optional)",name2:"Ihr Vorname",note:"Hinweis (Zucker, ohne Milch…)",send:"Bestellung senden",close:"Zurück",total:"Gesamt",all:"Alle",nocafe:"Dieses Lokal wurde nicht gefunden oder ist nicht aktiv. Scannen Sie den QR-Code Ihres Tisches erneut.",needtable:"Geben Sie Ihre Tischnummer an.",fail:"Senden nicht möglich. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",sent:"Bestellung gesendet!",sent2:"Ihre Bestellung kommt an der Theke an. Danke.",again:"Neue Bestellung",empty:"Das Menü ist derzeit leer."}};
+Object.assign(S,S2);
+const LANGS=[['fr','Français'],['ar','العربية'],['en','English'],['it','Italiano'],['es','Español'],['de','Deutsch']];
 const $=i=>document.getElementById(i),T=()=>S[lang];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=new URLSearchParams(location.search);
 const CAFE=(q.get('c')||'').trim(),TABLE=(q.get('t')||'').replace(/[^\w-]/g,'').slice(0,10);
 const SAL=()=>cafe&&cafe.type==='salon';
-let lang=(navigator.language||'fr').startsWith('ar')?'ar':'fr',cafe=null,cat='',cart={},sent=false;
-const fmt=n=>n.toFixed(2).replace('.',',')+' '+T().cur;
+let lang=(()=>{try{const v=localStorage.getItem('tclang');if(v&&S[v])return v}catch(e){}const n=(navigator.language||'fr').slice(0,2).toLowerCase();return S[n]?n:'fr'})(),cafe=null,cat='',cart={},sent=false;
+const MULTI=()=>!!(cafe&&['pro','premium'].includes(cafe.plan));
+const nm=it=>(MULTI()&&it.t&&typeof it.t[lang]==='string'&&it.t[lang].trim())||it.n;
+const cn=c=>(MULTI()&&cafe.ct&&cafe.ct[c]&&typeof cafe.ct[c][lang]==='string'&&cafe.ct[c][lang].trim())||c;
+const fmt=n=>(lang==='en'?n.toFixed(2):n.toFixed(2).replace('.',','))+' '+T().cur;
 let db,F;
 async function init(){
  document.documentElement.lang=lang;
@@ -78,33 +90,35 @@ function menu(){return Array.isArray(cafe.menu)?cafe.menu.filter(x=>x&&x.n&&type
 function cats(){return [...new Set(menu().map(x=>x.c||'').filter(Boolean))]}
 function groups(it){return Array.isArray(it.o)?it.o.filter(g=>g&&g.n&&Array.isArray(g.ch)&&g.ch.length):[]}
 function pr(it,sel){let p=it.p;groups(it).forEach((g,k)=>{const c=g.ch[sel[k]||0];if(c&&typeof c.p==='number')p+=c.p});return Math.round(p*100)/100}
-function lb(it,sel){const g=groups(it);return g.length?it.n+' ('+g.map((x,k)=>(x.ch[sel[k]||0]||{}).n).join(', ')+')':it.n}
+function lb(it,sel,disp){const g=groups(it),b=disp?nm(it):it.n;return g.length?b+' ('+g.map((x,k)=>(x.ch[sel[k]||0]||{}).n).join(', ')+')':b}
 function lines(){const m=menu();return Object.keys(cart).map(k=>{const[i,s]=k.split('|');const sel=s?s.split('.').map(Number):[];return{k,i:+i,sel,q:cart[k],it:m[+i]}}).filter(l=>l.it)}
 function cnt(i){let n=0;for(const k in cart)if(k.split('|')[0]==i)n+=cart[k];return n}
 function render(){
+ if(!MULTI()&&lang!=='fr'&&lang!=='ar')lang='fr';
  const t=T();document.documentElement.lang=lang;document.documentElement.dir=t.dir;
- $('name').textContent=cafe.name||'Café';$('tag').textContent=SAL()?t.stag:t.tag;$('lang').textContent=lang==='fr'?'العربية':'Français';
+ $('name').textContent=cafe.name||'Café';$('tag').textContent=SAL()?t.stag:t.tag;
+ const ll=MULTI()?LANGS:LANGS.slice(0,2);$('lang').innerHTML=ll.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');$('lang').value=lang;
  if(sent){$('app').innerHTML=`<div class="done"><div class="big">✅</div><h2>${SAL()?t.ssent:t.sent}</h2><p>${SAL()?t.ssent2:t.sent2}</p><div class="acts" style="max-width:320px;margin:auto"><button class="main" id="again">${t.again}</button></div></div>`;$('bar').hidden=true;return}
  const m=menu();if(!m.length){$('app').innerHTML=`<div class="msg">${t.empty}</div>`;$('bar').hidden=true;return}
  const cs=cats();
- let h=cs.length?`<nav class="tabs"><button class="tab ${cat===''?'on':''}" data-c="">${t.all}</button>${cs.map(c=>`<button class="tab ${cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</nav>`:'';
+ let h=cs.length?`<nav class="tabs"><button class="tab ${cat===''?'on':''}" data-c="">${t.all}</button>${cs.map(c=>`<button class="tab ${cat===c?'on':''}" data-c="${esc(c)}">${esc(cn(c))}</button>`).join('')}</nav>`:'';
  h+='<main class="list">'+m.map((it,i)=>({it,i})).filter(o=>!cat||(o.it.c||'')===cat).map(({it,i})=>{const n=cnt(i),hg=groups(it).length>0;
-  return `<div class="item"><div class="ico">${esc(it.e||'🍽️')}</div><div class="info"><b>${esc(it.n)}</b><div class="price">${hg?t.from+' ':''}${fmt(it.p)}</div></div><div class="qty">${n?`${hg?'':`<button data-m="${i}|">−</button>`}<i>${n}</i>`:''}<button class="add" data-p="${i}">+</button></div></div>`}).join('')+'</main>';
+  return `<div class="item"><div class="ico">${esc(it.e||'🍽️')}</div><div class="info"><b>${esc(nm(it))}</b><div class="price">${hg?t.from+' ':''}${fmt(it.p)}</div></div><div class="qty">${n?`${hg?'':`<button data-m="${i}|">−</button>`}<i>${n}</i>`:''}<button class="add" data-p="${i}">+</button></div></div>`}).join('')+'</main>';
  $('app').innerHTML=h;
  let n=0,s=0;lines().forEach(l=>{n+=l.q;s+=l.q*pr(l.it,l.sel)});
  $('bar').hidden=false;$('cnt').textContent=n?`${SAL()?t.scart:t.cart} · ${n} ${t.items}`:(SAL()?t.scart:t.cart);$('sum').textContent=fmt(s);$('cartbtn').disabled=!n;
 }
 function picker(i){
  const t=T(),it=menu()[i],g=groups(it);
- $('panel').innerHTML=`<h2>${esc(it.e||'')} ${esc(it.n)}</h2>${g.map((x,k)=>`<div class="grp"><b>${esc(x.n)}</b>${x.ch.map((c,j)=>`<label class="opt"><input type="radio" name="g${k}" value="${j}" ${j===0?'checked':''}><span>${esc(c.n)}</span><em>${c.p?'+'+fmt(c.p):''}</em></label>`).join('')}</div>`).join('')}
+ $('panel').innerHTML=`<h2>${esc(it.e||'')} ${esc(nm(it))}</h2>${g.map((x,k)=>`<div class="grp"><b>${esc(x.n)}</b>${x.ch.map((c,j)=>`<label class="opt"><input type="radio" name="g${k}" value="${j}" ${j===0?'checked':''}><span>${esc(c.n)}</span><em>${c.p?'+'+fmt(c.p):''}</em></label>`).join('')}</div>`).join('')}
  <div class="acts"><button class="main" id="padd" data-i="${i}">${t.add}</button><button id="close">${t.close}</button></div>`;
  $('sheet').classList.add('on');
 }
 function sheet(){
  const t=T();const L=lines();let s=0,rows='';
- L.forEach(l=>{const p=pr(l.it,l.sel);s+=l.q*p;rows+=`<div class="row"><span>${esc(lb(l.it,l.sel))}</span><span class="qy"><button data-lm="${esc(l.k)}">−</button><i>${l.q}</i><button data-lp="${esc(l.k)}">+</button><b>${fmt(l.q*p)}</b></span></div>`});
+ L.forEach(l=>{const p=pr(l.it,l.sel);s+=l.q*p;rows+=`<div class="row"><span>${esc(lb(l.it,l.sel,true))}</span><span class="qy"><button data-lm="${esc(l.k)}">−</button><i>${l.q}</i><button data-lp="${esc(l.k)}">+</button><b>${fmt(l.q*p)}</b></span></div>`});
  $('panel').innerHTML=`<h2>${t.ct}</h2>${rows}<div class="row tot"><span>${t.total}</span><span>${fmt(s)}</span></div>
- ${SAL()?`<label for="cname">${t.name.replace(' (facultatif)','')}</label><input id="cname" maxlength="40"><label for="cphone">${t.phone}</label><input id="cphone" type="tel" inputmode="tel" maxlength="20"><label for="table">${t.when}</label><input id="table" maxlength="30" placeholder="ex. samedi 15h">`:`<label for="table">${t.table}</label><input id="table" inputmode="numeric" maxlength="10" value="${esc(TABLE)}"><label for="cname">${t.name}</label><input id="cname" maxlength="40">`}
+ ${SAL()?`<label for="cname">${t.name2}</label><input id="cname" maxlength="40"><label for="cphone">${t.phone}</label><input id="cphone" type="tel" inputmode="tel" maxlength="20"><label for="table">${t.when}</label><input id="table" maxlength="30" placeholder="ex. samedi 15h">`:`<label for="table">${t.table}</label><input id="table" inputmode="numeric" maxlength="10" value="${esc(TABLE)}"><label for="cname">${t.name}</label><input id="cname" maxlength="40">`}
  <label for="cnote">${t.note}</label><textarea id="cnote" rows="2" maxlength="140"></textarea>
  <div class="err" id="err"></div>
  <div class="acts"><button class="main" id="send">${SAL()?t.ssend:t.send}</button><button id="close">${t.close}</button></div>`;
@@ -130,11 +144,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='padd'){const i=+b.dataset.i,g=groups(menu()[i]);const sel=g.map((x,k)=>{const r=document.querySelector(`input[name="g${k}"]:checked`);return r?+r.value:0});chg(i+'|'+sel.join('.'),1);$('sheet').classList.remove('on');render()}
  else if(b.dataset.lp!==undefined){chg(b.dataset.lp,1);sheet();render()}
  else if(b.dataset.lm!==undefined){chg(b.dataset.lm,-1);if(!Object.keys(cart).length){$('sheet').classList.remove('on')}else sheet();render()}
- else if(b.id==='lang'){lang=lang==='fr'?'ar':'fr';cafe?render():($('loading').textContent=T().nocafe);document.documentElement.dir=T().dir}
  else if(b.id==='cartbtn'){sheet()}
  else if(b.id==='close'){$('sheet').classList.remove('on')}
  else if(b.id==='send'){send()}
  else if(b.id==='again'){sent=false;render()}});
+$('lang').innerHTML=LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');$('lang').value=lang;
+$('lang').addEventListener('change',e=>{lang=e.target.value;try{localStorage.setItem('tclang',lang)}catch(x){}document.documentElement.dir=T().dir;document.documentElement.lang=lang;if(cafe){render();if($('sheet').classList.contains('on')&&$('send'))sheet()}else $('loading').textContent=T().nocafe});
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')});
 init();
 </script>
