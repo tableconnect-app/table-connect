@@ -33,7 +33,7 @@ input,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:
 .qrc{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:#fff}.qrc div.q{display:flex;justify-content:center}
 .rowsb{display:flex;justify-content:space-between;align-items:center;gap:8px}
 @media print{header,.tabs,.noprint{display:none!important}}
-.cm #tabs,.cm header,.cm #cmbar{display:none}.cm .w{max-width:1100px}.cm #vo{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.cm #vo .card{font-size:18px;margin:0}.cm .btn.sm{font-size:17px;padding:12px 16px}#cmx{display:none;position:fixed;right:12px;top:10px;z-index:9;opacity:.85}.cm #cmx{display:block}
+.cm #tabs,.cm header,.cm #cmbar{display:none}.cm .w{max-width:1100px}.cm #vo{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.cm #vo .card{font-size:18px;margin:0}.cm .btn.sm{font-size:17px;padding:12px 16px}#almx{display:none;position:fixed;left:12px;top:10px;z-index:9;opacity:.85}.cm #almx{display:block}.card.o.new{border-color:var(--bad);animation:bl 1.4s infinite}@keyframes bl{50%{background:#fff0ec}}#cmx{display:none;position:fixed;right:12px;top:10px;z-index:9;opacity:.85}.cm #cmx{display:block}
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin:8px 0}.pb{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:14px;color:var(--ink)}.pb b{display:block;font-size:22px}.pb small{display:block;color:var(--muted)}.pm{display:flex;gap:6px;margin:8px 0}.pm button{flex:1;padding:12px 4px;border-radius:10px;border:1px solid var(--brand);background:#fff;color:var(--brand);font-weight:700}.pm button.on{background:var(--brand);color:#fff}.tkl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}.tkl .q button{width:34px;height:34px;border-radius:50%;border:1px solid var(--brand);background:#fff;color:var(--brand);font-size:18px}.tkl .q i{display:inline-block;min-width:26px;text-align:center;font-style:normal;font-weight:700}#cmodal{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:30}#cmodal>div{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px;max-height:80vh;overflow:auto}
 .cm .pg{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 </style>
@@ -52,8 +52,8 @@ input,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:
  <div id="wait" class="card" hidden><h2>⏳ En attente d'activation</h2><p class="muted">Votre café est créé. Il sera visible pour vos clients dès qu'il sera activé par Table Connect. Contactez-nous : mytable.connect@gmail.com</p></div>
  <div id="panel" hidden>
   <div class="tabs" id="tabs"><button class="tab on" data-t="o">Commandes</button><button class="tab" data-t="c" id="tcs">Caisse</button><button class="tab" data-t="m">Menu</button><button class="tab" data-t="q">QR tables</button><button class="tab" data-t="a" id="tadm" hidden>Admin</button></div>
-  <div id="cmbar" class="rowsb" style="justify-content:flex-start;gap:8px;margin-bottom:8px"><button class="btn alt sm" id="cm">🖥️ Mode comptoir (caisse)</button></div>
-  <button class="btn sm" id="cmx">Quitter le mode comptoir</button>
+  <div id="cmbar" class="rowsb" style="justify-content:flex-start;gap:8px;margin-bottom:8px"><button class="btn alt sm" id="cm">🖥️ Mode comptoir (caisse)</button><button class="btn alt sm" id="alm">🔔 Alarme : activée</button></div>
+  <button class="btn sm" id="cmx">Quitter le mode comptoir</button><button class="btn sm" id="almx">🔔 Alarme : activée</button><div id="netx" style="position:fixed;left:8px;bottom:8px;z-index:9;color:#fff;background:#2e7d32;border-radius:20px;padding:3px 10px;font-size:12px">● En ligne</div>
   <div id="vo"></div>
   <div id="vc" hidden></div>
   <div id="vm" hidden></div>
@@ -100,7 +100,7 @@ async function load(){
   cafe=d.data();menu=(cafe.menu||[]).map(x=>({...x}));
   views();
   if(cafe.active!==true&&!isAdmin(user)){$('wait').hidden=false;const ex=cafe.paidUntil&&Date.now()>cafe.paidUntil;$('wait').innerHTML=ex?'<h2>⛔ Abonnement expiré</h2><p class="muted">Votre abonnement est arrivé à échéance et votre café est suspendu. Contactez-nous pour le renouveler : mytable.connect@gmail.com</p>':$('wait').innerHTML;return}
-  $('panel').hidden=false;$('tadm').hidden=!isAdmin(user);if(isAdmin(user))checkLate();$('tcs').hidden=!plan().caisse;tab('o');listen();listenS();
+  $('panel').hidden=false;$('tadm').hidden=!isAdmin(user);if(isAdmin(user))checkLate();$('tcs').hidden=!plan().caisse;almTxt();netTxt();soundBar();tab('o');listen();listenS();
  }catch(e){views();$('login').hidden=false;msg('lm','Erreur : '+e.code,'bad')}}
 const SM={cash:'Espèces',card:'Carte',other:'Autre'};
 const tdStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
@@ -133,7 +133,18 @@ async function cashOrder(id,method,btn){const o=orders.find(x=>x.id===id);if(!o)
 function listen(){first=true;unsub=F.onSnapshot(F.query(F.collection(db,'cafeOrders'),F.where('cafeId','==',user.uid)),s=>{
  const prev=new Set(orders.map(o=>o.id));orders=s.docs.map(d=>({id:d.id,...d.data()}));
  if(!first&&orders.some(o=>!prev.has(o.id)&&o.status==='new'))beep();first=false;renderO()},e=>{$('vo').innerHTML='<div class="card muted">Erreur de lecture des commandes : '+esc(e.code)+'</div>'})}
-function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(()=>{o.stop();c.close()},350)}catch(e){}}
+const T0=document.title;
+let AC=null,alarmOn=(()=>{try{return localStorage.getItem('tcalarm')!=='0'}catch(e){return true}})();
+function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function beep(){const c=ac();if(!c)return;try{[0,0.28,0.56].forEach((d,i)=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=i===2?1040:880;g.gain.value=0.4;o.start(c.currentTime+d);o.stop(c.currentTime+d+0.2)})}catch(e){}}
+function almTxt(){const t=alarmOn?'🔔 Alarme : activée':'🔕 Alarme : coupée';for(const id of['alm','almx']){const b=$(id);if(b)b.textContent=t}}
+function soundBar(){let b=$('sbar');if(!b){b=document.createElement('div');b.id='sbar';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:40;background:#b3261e;color:#fff;text-align:center;padding:10px;font-weight:700';b.textContent="🔇 Touchez l'écran pour activer le son des commandes";document.body.appendChild(b)}
+ b.hidden=!(alarmOn&&user&&(!AC||AC.state!=='running'))}
+function netTxt(){const e=$('netx');if(e){e.textContent=navigator.onLine?'● En ligne':'● Hors ligne';e.style.background=navigator.onLine?'#2e7d32':'#b3261e'}}
+document.addEventListener('pointerdown',()=>{const c=ac();if(c&&c.resume)c.resume().then(soundBar,soundBar)},{passive:true});
+window.addEventListener('online',netTxt);window.addEventListener('offline',netTxt);
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&document.body.classList.contains('cm')){try{if(navigator.wakeLock)window.__wl=await navigator.wakeLock.request('screen')}catch(e){}}});
+setInterval(()=>{const n=orders.filter(o=>o.status==='new').length;document.title=n?'🔴 ('+n+') Nouvelle commande':T0;if(n&&alarmOn&&user)beep();soundBar();netTxt()},4000);
 function ts(o){const t=o.createdAt&&o.createdAt.toMillis?o.createdAt.toMillis():0;return t}
 function renderO(){
  const rank={new:0,preparing:1,done:2,cancelled:3};
@@ -246,6 +257,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(b.id==='cpay'){const L=tlines();if(!L.length)return;b.disabled=true;const items=L.map(l=>({n:lab(l.it,l.sel).slice(0,80),q:l.q,p:pri(l.it,l.sel)}));const total=Math.round(L.reduce((t,l)=>t+l.q*pri(l.it,l.sel),0)*100)/100;
   try{await F.addDoc(F.collection(db,'cafeSales'),{cafeId:user.uid,table:ctab.trim().slice(0,30),name:'',items,total,method:cpay,source:'caisse',createdAt:F.serverTimestamp()});tk={};ctab='';renderC();msg('cmm','Vente enregistrée ✓','ok')}catch(x){b.disabled=false;msg('cmm','Erreur : '+x.code,'bad')}}
  else if(b.dataset.cash){await cashOrder(b.dataset.cash,b.dataset.m,b)}
+ else if(b.id==='alm'||b.id==='almx'){alarmOn=!alarmOn;try{localStorage.setItem('tcalarm',alarmOn?'1':'0')}catch(x){}almTxt();ac();soundBar();if(alarmOn)beep()}
  else if(b.id==='qgo'){genQR()}
  else if(b.id==='qpr'){window.print()}
  else if(b.dataset.act){b.disabled=true;try{await F.updateDoc(F.doc(db,'cafes',b.dataset.act),{active:b.dataset.v==='1'});renderA()}catch(x){b.disabled=false;alert('Erreur : '+x.code)}}});
