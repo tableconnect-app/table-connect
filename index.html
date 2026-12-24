@@ -72,14 +72,14 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:26px 16px 40px}
 <script>
 const D={
 fr:{dir:'ltr',h1:"Le menu QR et les commandes de votre établissement",sub:"Vos clients scannent le QR de leur table, choisissent dans votre menu et envoient la commande directement au comptoir. Sans application, sans compte.",space:"Espace café / restaurant / salon",contact:"Nous contacter",howT:"Comment ça marche",s1t:"1. Créez votre menu",s1p:"Ajoutez vos produits, prix et options. Modifiez-les quand vous voulez.",s2t:"2. Imprimez les QR",s2p:"Un QR par table. Le client scanne et commande depuis son téléphone.",s3t:"3. Recevez les commandes",s3p:"Elles arrivent en direct sur votre téléphone, avec une alerte sonore.",plansT:"Formules",mo:"DT / mois",pop:"Populaire",
-b1:"Menu QR et commandes en direct",b2:"Jusqu'à 30 articles",b3:"Jusqu'à 10 tables",b4:"Français et arabe",
-p0:"Tout Basic",p1:"Jusqu'à 100 articles, 40 tables",p2:"6 langues : FR, AR, EN, IT, ES, DE (noms traduits)",p3:"Statistiques du jour",
-m0:"Tout Pro",m1:"Jusqu'à 150 articles",m2:"Export des commandes en CSV",m3:"Bientôt : stock, comptes employés, caisse",
+b1:"Menu QR et commandes en direct",b2:"Jusqu'à 150 articles",b3:"Jusqu'à 10 tables",b4:"Français et arabe",
+p0:"Tout Basic",p1:"Jusqu'à 300 articles, 40 tables",p2:"6 langues : FR, AR, EN, IT, ES, DE (noms traduits)",p3:"Statistiques du jour",
+m0:"Tout Pro",m1:"Jusqu'à 500 articles",m2:"Export des commandes en CSV",m3:"Bientôt : stock, comptes employés, caisse",
 pnote:"Prix en dinars tunisiens, par mois. L'activation se fait après votre inscription.",start:"Demander mon abonnement"},
 ar:{dir:'rtl',h1:"قائمة QR وطلبات لمقهاك أو مطعمك أو صالونك",sub:"الزبون يمسح رمز QR الخاص بطاولته، يختار من المنيو ويبعث الطلب مباشرة للكاونتر. بدون تطبيق وبدون حساب.",space:"فضاء المقهى / المطعم / الصالون",contact:"اتصل بنا",howT:"كيفاش يخدم",s1t:"1. اصنع المنيو",s1p:"زيد منتجاتك وأسعارك والخيارات، وبدّلها وقتما تحب.",s2t:"2. اطبع رموز QR",s2p:"رمز لكل طاولة. الزبون يمسح ويطلب من تليفونو.",s3t:"3. استقبل الطلبات",s3p:"توصلك مباشرة على تليفونك مع تنبيه صوتي.",plansT:"الباقات",mo:"د.ت / الشهر",pop:"الأكثر طلبا",
-b1:"منيو QR وطلبات مباشرة",b2:"حتى 30 منتج",b3:"حتى 10 طاولات",b4:"العربية والفرنسية",
-p0:"كل ما في Basic",p1:"حتى 100 منتج و40 طاولة",p2:"6 لغات: فرنسية، عربية، إنجليزية، إيطالية، إسبانية، ألمانية (مع ترجمة الأسماء)",p3:"إحصائيات اليوم",
-m0:"كل ما في Pro",m1:"حتى 150 منتج",m2:"تصدير الطلبات CSV",m3:"قريبا: المخزون، حسابات الموظفين، الصندوق",
+b1:"منيو QR وطلبات مباشرة",b2:"Jusqu'à 150 articles",b3:"حتى 10 طاولات",b4:"العربية والفرنسية",
+p0:"كل ما في Basic",p1:"حتى 300 منتج و40 طاولة",p2:"6 لغات: فرنسية، عربية، إنجليزية، إيطالية، إسبانية، ألمانية (مع ترجمة الأسماء)",p3:"إحصائيات اليوم",
+m0:"كل ما في Pro",m1:"حتى 500 منتج",m2:"تصدير الطلبات CSV",m3:"قريبا: المخزون، حسابات الموظفين، الصندوق",
 pnote:"الأسعار بالدينار التونسي في الشهر. التفعيل يتم بعد تسجيلك.",start:"اطلب اشتراكي"}};
 let L='fr';try{const v=localStorage.getItem('tcsite');if(v&&D[v])L=v;else if((navigator.language||'').startsWith('ar'))L='ar'}catch(e){}
 function apply(){const t=D[L];document.documentElement.lang=L;document.documentElement.dir=t.dir;
