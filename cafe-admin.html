@@ -271,10 +271,10 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='ctab'){ctab=t.
 </script>
 <script>
 (function(){var D=null,b=document.getElementById('inst');function sa(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
-function show(){if(b&&!sa())b.hidden=false}show();
+function show(){if(b)b.hidden=false}show();
 addEventListener('beforeinstallprompt',function(e){e.preventDefault();D=e;show()});
-addEventListener('appinstalled',function(){D=null;if(b)b.hidden=true});
-if(b)b.onclick=async function(){if(D){D.prompt();try{await D.userChoice}catch(e){}D=null;return}var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);alert(ios?"Safari → Partager → Sur l'écran d'accueil":"Chrome → menu ⋮ → Installer l'application (ou Ajouter à l'écran d'accueil)")};
+addEventListener('appinstalled',function(){D=null});
+if(b)b.onclick=async function(){if(D){D.prompt();try{await D.userChoice}catch(e){}D=null;return}if(sa()){alert("✅ L'application est déjà installée. / التطبيق مثبّت");return}var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);alert(ios?"Safari → Partager → Sur l'écran d'accueil":"Chrome → menu ⋮ → Installer l'application (ou Ajouter à l'écran d'accueil)")};
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script></body>
